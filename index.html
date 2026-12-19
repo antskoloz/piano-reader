@@ -327,10 +327,14 @@ $('kb').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-m]');
 // ---------- MIDI ----------
 $('midiBtn').onclick=async()=>{
  if(!navigator.requestMIDIAccess){srcTxt('This browser has no MIDI. On iPhone use Microphone, or a Web MIDI browser app.',false);return}
- try{const acc=await navigator.requestMIDIAccess();const bind=()=>{let n=0;acc.inputs.forEach(i=>{i.onmidimessage=onMidi;n++});srcTxt(n?`MIDI: ${[...acc.inputs.values()].map(i=>i.name).join(', ')}`:'MIDI ready: plug in your piano',n>0)};acc.onstatechange=bind;bind();stopMic();input='midi'}
+ try{let acc=navigator.requestMIDIAccess();if(acc&&acc.then)acc=await acc;
+  // works with today's Web MIDI and the older draft used by iOS MIDI browser apps
+  const ins=()=>{const l=[];if(typeof acc.inputs==='function')l.push(...acc.inputs());else if(acc.inputs&&acc.inputs.forEach)acc.inputs.forEach(i=>l.push(i));return l};
+  const bind=()=>{const l=ins();l.forEach(i=>{i.onmidimessage=onMidi});srcTxt(l.length?`MIDI: ${l.map(i=>i.name).join(', ')}`:'MIDI ready: plug in your piano, then tap MIDI again',l.length>0)};
+  acc.onstatechange=bind;bind();stopMic();input='midi'}
  catch(e){srcTxt('MIDI access was refused',false)}
 };
-function onMidi(e){const[st,m,v]=e.data,c=st&0xf0;if(c===0x90&&v>0){held.add(m);input='midi';keyEl(m)?.classList.add('held');play(m)}else if(c===0x80||(c===0x90&&v===0)){held.delete(m);keyEl(m)?.classList.remove('held')}}
+function onMidi(e){const D=e.data,st=D[0],m=D[1],v=D[2],c=st&0xf0;if(c===0x90&&v>0){held.add(m);input='midi';keyEl(m)?.classList.add('held');play(m)}else if(c===0x80||(c===0x90&&v===0)){held.delete(m);keyEl(m)?.classList.remove('held')}}
 function srcTxt(t,on){$('srcTxt').textContent=t;$('srcDot').classList.toggle('on',!!on)}
 
 // ---------- microphone ----------
