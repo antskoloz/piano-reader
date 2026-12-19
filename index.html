@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Clef trainer</title>
+<meta name="description" content="Train your eyes and hands to read piano music: real phrases on the G and F clefs, checked as you play, with your piano's MIDI or your phone's microphone.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://antskoloz.github.io/piano-reader/">
+<meta property="og:title" content="Clef trainer: learn to read piano music">
+<meta property="og:description" content="Real phrases on the G and F clefs, checked as you play. Free, in your browser.">
+<meta property="og:image" content="https://antskoloz.github.io/piano-reader/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Music&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -62,6 +70,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ok)}
 .note{font-size:14px;color:var(--soft);margin-top:12px}
 #weak{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #weak span{background:var(--line);border-radius:999px;padding:4px 10px;font-size:14px}
+.shr{display:flex;flex-wrap:wrap;gap:8px}.btn.sh{color:#fff;border:0;text-decoration:none;display:inline-flex;align-items:center}
 .big{font:700 56px Sora,sans-serif;color:var(--ok);margin:4px 0}
 @media(max-width:560px){h1{font-size:17px}.seg button,.btn,select{padding:6px 11px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -83,6 +92,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ok)}
  <div class="seg">
   <button class="btn" id="timer">60 s challenge</button>
   <button class="btn" id="setBtn">Settings</button>
+  <button class="btn" id="shareBtn">Share</button>
  </div>
 </header>
 <main>
@@ -125,11 +135,25 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ok)}
  <p class="note">Notes played together (chords, both hands) can be pressed in any order, as long as all are played before you move on. The microphone hears one note at a time and ignores octaves, so play chords one note after another.</p>
 </dialog>
 
+<dialog id="share">
+ <h2>Share Clef trainer</h2>
+ <p id="shTxt" class="note" style="margin-top:0"></p>
+ <div class="shr">
+  <a id="shFb" class="btn sh" style="background:#1877f2" target="_blank" rel="noopener">Facebook</a>
+  <a id="shLi" class="btn sh" style="background:#0a66c2" target="_blank" rel="noopener">LinkedIn</a>
+  <button id="shIg" class="btn sh" style="background:#d62976">Instagram</button>
+  <a id="shWa" class="btn sh" style="background:#1f9e55" target="_blank" rel="noopener">WhatsApp</a>
+  <button id="shCopy" class="btn lt">Copy link</button>
+ </div>
+ <p id="shMsg" class="note" aria-live="polite"></p>
+ <div class="row" style="border:0;justify-content:flex-end"><button class="btn main" id="shClose">Close</button></div>
+</dialog>
+
 <dialog id="done">
  <h2>Time!</h2>
  <div class="big" id="dScore">0</div>
  <p id="dTxt"></p>
- <div class="row" style="border:0;justify-content:flex-end"><button class="btn main" id="dClose">Keep practising</button></div>
+ <div class="row" style="border:0;justify-content:flex-end"><button class="btn lt" id="dShare">Share my score</button><button class="btn main" id="dClose">Keep practising</button></div>
 </dialog>
 
 <script>
@@ -148,7 +172,7 @@ const rnd=a=>a[Math.random()*a.length|0];
 const S=Object.assign({view:'score',mode:'both',level:'1',names:'en',octave:true,accid:false,hint:true,labels:true,focus:true,key:'C',lh:'roots5',rhythm:'mix',bars:innerWidth<640?'2':'4',kbsize:'full'},load('ct-set',{}));
 let stats=load('ct-stats',{}),best=load('ct-best',{});
 let sess={n:0,first:0,streak:0,ms:0};
-let lock=false,ph=null,input='touch',timed=null,last='',curKey='C';
+let lastScoreText='',lock=false,ph=null,input='touch',timed=null,last='',curKey='C';
 const held=new Set();
 
 const name=(d,a=0)=>(S.names==='fr'?FR[d%7]:LET[d%7])+(a>0?'♯':a<0?'♭':'')+(S.octave&&S.names==='en'?Math.floor(d/7):'');
@@ -390,7 +414,7 @@ $('timer').onclick=()=>{
 function endTimed(show){
  clearInterval(timed.iv);const sc=timed.score,k=S.view+S.mode+S.level+(S.view==='score'?S.lh+S.rhythm:S.accid?'a':'');timed=null;$('clock').hidden=true;$('timer').textContent='60 s challenge';
  if(!show)return;const prev=best[k]||0;if(sc>prev){best[k]=sc;store('ct-best',best)}
- $('dScore').textContent=sc;$('dTxt').textContent=`notes right first time in 60 seconds. ${sc>prev?(prev?`New best, up from ${prev}!`:'Your first best score here.'):`Your best here is ${prev}.`}`;$('done').showModal();
+ lastScoreText=`I read ${sc} notes right first time in 60 seconds on Clef trainer. Can you beat it?`;$('dScore').textContent=sc;$('dTxt').textContent=`notes right first time in 60 seconds. ${sc>prev?(prev?`New best, up from ${prev}!`:'Your first best score here.'):`Your best here is ${prev}.`}`;$('done').showModal();
 }
 $('dClose').onclick=()=>$('done').close();
 const F=['level','names','key','lh','rhythm','bars','kbsize'],C=['octave','accid','hint','labels','focus'];
@@ -399,6 +423,29 @@ $('close').onclick=()=>{F.forEach(i=>S[i]=$(i).value);C.forEach(i=>S[i]=$(i).che
 $('reset').onclick=()=>{stats={};store('ct-stats',stats);weak()};
 function weak(){const w=Object.entries(stats).filter(([,s])=>s.n>=2).map(([k,s])=>{const[c,d,a]=k.split(':');return{t:(c==='treble'?'𝄞 ':'𝄢 ')+name(+d,+a),r:s.miss/s.n+(s.ms/s.n)/10000}}).sort((a,b)=>b.r-a.r).slice(0,8);
  $('weak').innerHTML=w.length?w.map(x=>`<span>${x.t}</span>`).join(''):'<span>Play a few rounds first</span>'}
+
+// ---------- sharing ----------
+const URL0='https://antskoloz.github.io/piano-reader/';
+let shareText='';
+function openShare(t){
+ shareText=t||'I\'m training my eyes and hands to read piano music with Clef trainer: real phrases on the G and F clefs, checked as you play. Free, in your browser.';
+ const u=encodeURIComponent(URL0),full=encodeURIComponent(shareText+' '+URL0);
+ $('shTxt').textContent=shareText;$('shMsg').textContent='';
+ $('shFb').href='https://www.facebook.com/sharer/sharer.php?u='+u;
+ $('shLi').href='https://www.linkedin.com/feed/?shareActive=true&text='+full;
+ $('shWa').href='https://wa.me/?text='+full;
+ if(!$('share').open)$('share').showModal();
+}
+async function copyLink(note){try{await navigator.clipboard.writeText(shareText+' '+URL0);$('shMsg').textContent=note}catch(e){$('shMsg').textContent='Copy was blocked. The link is '+URL0}}
+$('shareBtn').onclick=()=>openShare();
+$('shClose').onclick=()=>$('share').close();
+$('shCopy').onclick=()=>copyLink('Link copied.');
+// Instagram has no web share link: use the phone's share sheet (pick Instagram there), or copy the link
+$('shIg').onclick=async()=>{
+ if(navigator.share){try{await navigator.share({title:'Clef trainer',text:shareText,url:URL0});return}catch(e){if(e.name==='AbortError')return}}
+ copyLink('Link copied. Paste it into an Instagram story (link sticker), a message or your bio.');
+};
+$('dShare').onclick=()=>{$('done').close();openShare(lastScoreText)};
 
 apply();
 }
